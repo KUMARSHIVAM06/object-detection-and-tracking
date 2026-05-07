@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Object Detection & Tracking</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#07070f;--s1:#0f0f1a;--s2:#16162a;--bd:#222236;
+  --ac:#6366f1;--ac2:#06b6d4;--ac3:#10b981;--ac4:#f59e0b;
+  --tx:#e0e0f0;--mu:#55556f;--er:#ef4444;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--tx);font-family:'DM Sans',sans-serif;min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;
+  background:radial-gradient(ellipse 60% 50% at 15% 5%,rgba(99,102,241,.08) 0%,transparent 55%),
+             radial-gradient(ellipse 40% 40% at 85% 95%,rgba(6,182,212,.06) 0%,transparent 55%);
+  pointer-events:none;z-index:0}
+
+.wrap{position:relative;z-index:1;max-width:1100px;margin:0 auto;padding:32px 20px 80px}
+
+/* Header */
+header{text-align:center;margin-bottom:44px}
+.logo-row{display:flex;justify-content:center;gap:8px;font-size:32px;margin-bottom:12px}
+h1{font-family:'Space Mono',monospace;font-size:26px;font-weight:700;
+   background:linear-gradient(135deg,var(--ac),var(--ac2));
+   -webkit-background-clip:text;-webkit-text-fill-color:transparent}
+header p{color:var(--mu);font-size:13px;margin-top:8px}
+
+/* Grid layout */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px}
+
+/* Card */
+.card{background:var(--s1);border:1px solid var(--bd);border-radius:16px;padding:24px;margin-bottom:20px}
+.card-title{font-family:'Space Mono',monospace;font-size:12px;letter-spacing:.5px;
+            color:var(--ac);margin-bottom:20px;display:flex;align-items:center;gap:10px}
+.tag{font-size:10px;background:rgba(99,102,241,.12);border:1px solid rgba(99,102,241,.25);
+     color:var(--ac);padding:2px 8px;border-radius:4px;font-family:'Space Mono',monospace}
+.tag-grn{background:rgba(16,185,129,.1);border-color:rgba(16,185,129,.25);color:var(--ac3)}
+.tag-yel{background:rgba(245,158,11,.08);border-color:rgba(245,158,11,.2);color:var(--ac4)}
+.tag-red{background:rgba(239,68,68,.1);border-color:rgba(239,68,68,.25);color:var(--er)}
+
+/* Mode tabs */
+.tabs{display:flex;gap:8px;margin-bottom:24px;background:var(--s2);
+      border:1px solid var(--bd);border-radius:10px;padding:4px}
+.tab{flex:1;padding:10px;text-align:center;border-radius:7px;cursor:pointer;
+     font-size:13px;font-weight:600;transition:.2s;color:var(--mu)}
+.tab.active{background:var(--ac);color:#fff;box-shadow:0 4px 14px rgba(99,102,241,.35)}
+.tab:hover:not(.active){color:var(--tx)}
+
+/* Upload zone */
+.drop-zone{border:2px dashed var(--bd);border-radius:12px;padding:40px 20px;
+           text-align:center;cursor:pointer;transition:.3s;position:relative}
+.drop-zone:hover,.drop-zone.dragover{border-color:var(--ac);background:rgba(99,102,241,.04)}
+.drop-zone input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.drop-icon{font-size:36px;margin-bottom:10px}
+.drop-title{font-size:15px;font-weight:600;margin-bottom:4px}
+.drop-hint{font-size:12px;color:var(--mu)}
+.file-preview{margin-top:14px;font-size:12px;color:var(--ac2);
+              font-family:'Space Mono',monospace;display:none}
+
+/* Settings */
+.setting{display:flex;flex-direction:column;gap:6px}
+.setting label{font-size:11px;color:var(--mu);font-family:'Space Mono',monospace}
+select,input[type=range]{width:100%;background:var(--s2);border:1px solid var(--bd);
+       color:var(--tx);border-radius:7px;padding:8px 10px;font-size:12px;outline:none}
+select{-webkit-appearance:none;cursor:pointer}
+select:focus{border-color:var(--ac)}
+input[type=range]{-webkit-appearance:none;height:4px;padding:0;border:none;
+                  background:var(--bd);border-radius:2px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;
+  border-radius:50%;background:var(--ac);cursor:pointer}
+.range-row{display:flex;justify-content:space-between;font-size:11px;
+           font-family:'Space Mono',monospace;margin-top:4px}
+.range-row span{color:var(--ac)}
+
+/* Buttons */
+.btn{display:inline-flex;align-items:center;gap:8px;padding:11px 22px;
+     border-radius:9px;font-size:13px;font-weight:600;cursor:pointer;
+     border:none;transition:.2s;font-family:'DM Sans',sans-serif}
+.btn-ac{background:linear-gradient(135deg,var(--ac),#4f46e5);color:#fff}
+.btn-ac:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(99,102,241,.4)}
+.btn-grn{background:linear-gradient(135deg,var(--ac3),#059669);color:#fff}
+.btn-grn:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(16,185,129,.35)}
+.btn-dim{background:var(--s2);border:1px solid var(--bd);color:var(--mu);font-size:11px;padding:7px 12px}
+.btn-dim:hover{border-color:var(--ac2);color:var(--ac2)}
+.btn:disabled{opacity:.4;pointer-events:none}
+
+/* Progress */
+.prog-wrap{margin-top:18px;display:none}
+.prog-bar{background:var(--bd);height:5px;border-radius:3px;overflow:hidden;margin-bottom:8px}
+.prog-fill{height:100%;width:0%;border-radius:3px;
+           background:linear-gradient(90deg,var(--ac),var(--ac2));transition:width .3s}
+.prog-label{font-size:11px;font-family:'Space Mono',monospace;color:var(--mu);
+            display:flex;justify-content:space-between}
+
+/* Alert */
+.alert{padding:10px 14px;border-radius:8px;font-size:13px;margin-top:14px;display:none}
+.ok{background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.25);color:var(--ac3)}
+.er{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.25);color:var(--er)}
+.nf{background:rgba(6,182,212,.1);border:1px solid rgba(6,182,212,.25);color:var(--ac2)}
+
+/* Result panel */
+.result-panel{display:none;margin-top:20px}
+.result-img{width:100%;border-radius:10px;border:1px solid var(--bd)}
+.stats-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:14px}
+.stat-box{background:var(--s2);border:1px solid var(--bd);border-radius:9px;padding:12px 14px}
+.stat-val{font-family:'Space Mono',monospace;font-size:20px;font-weight:700;color:var(--ac);margin-bottom:2px}
+.stat-lbl{font-size:11px;color:var(--mu)}
+
+/* Files list */
+.file-item{display:flex;align-items:center;gap:12px;background:var(--s2);
+           border:1px solid var(--bd);border-radius:9px;padding:11px 14px;margin-bottom:8px;transition:.2s}
+.file-item:hover{border-color:var(--ac2)}
+.fi-ico{font-size:22px;flex-shrink:0}
+.fi-info{flex:1;min-width:0}
+.fi-name{font-size:12px;font-family:'Space Mono',monospace;
+         white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fi-meta{font-size:11px;color:var(--mu);margin-top:2px}
+.fi-btn{background:none;border:1px solid var(--bd);color:var(--mu);
+        padding:5px 10px;border-radius:5px;font-size:11px;cursor:pointer;transition:.2s}
+.fi-btn:hover{border-color:var(--ac2);color:var(--ac2)}
+
+/* Model info */
+.model-cards{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:0}
+.mc{background:var(--s2);border:1px solid var(--bd);border-radius:8px;
+    padding:10px 8px;text-align:center;cursor:pointer;transition:.2s}
+.mc.selected{border-color:var(--ac);background:rgba(99,102,241,.08)}
+.mc-name{font-family:'Space Mono',monospace;font-size:12px;font-weight:700;color:var(--ac)}
+.mc-speed{font-size:10px;color:var(--mu);margin-top:3px}
+
+/* Webcam section */
+.webcam-opts{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px}
+
+@media(max-width:650px){
+  .grid2,.grid3,.webcam-opts,.stats-grid{grid-template-columns:1fr}
+  .model-cards{grid-template-columns:repeat(3,1fr)}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- Header -->
+  <header>
+    <div class="logo-row">🎯 🚗 👤 🐦</div>
+    <h1>AI Object Detection & Tracking</h1>
+    <p>YOLOv8 · OpenCV · Centroid Tracker · Flask · Task 4</p>
+  </header>
+
+  <!-- Mode Tabs -->
+  <div class="tabs">
+    <div class="tab active" onclick="setMode('image')">🖼 Image</div>
+    <div class="tab" onclick="setMode('video')">🎬 Video</div>
+    <div class="tab" onclick="setMode('webcam')">📷 Webcam</div>
+  </div>
+
+  <!-- ── IMAGE MODE ── -->
+  <div id="mode-image">
+    <div class="grid2">
+      <!-- Left: Upload + Settings -->
+      <div>
+        <div class="card">
+          <div class="card-title">// UPLOAD IMAGE <span class="tag">JPG PNG BMP</span></div>
+          <div class="drop-zone" id="img-drop" ondragover="dragOver(event,'img-drop')"
+               ondragleave="dragLeave('img-drop')" ondrop="dropFile(event,'img-drop','image')">
+            <input type="file" accept=".jpg,.jpeg,.png,.bmp,.webp"
+                   onchange="fileChosen(this,'img-drop','image')">
+            <div class="drop-icon">🖼</div>
+            <div class="drop-title">Drag & Drop or Click</div>
+            <div class="drop-hint">JPG, PNG, BMP, WEBP supported</div>
+            <div class="file-preview" id="img-preview"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">// SETTINGS</div>
+          <div class="grid3" style="margin-bottom:0">
+            <div class="setting">
+              <label>CONFIDENCE</label>
+              <input type="range" id="img-conf" min="0.1" max="0.9" value="0.4" step="0.05"
+                     oninput="document.getElementById('img-conf-v').textContent=parseFloat(this.value).toFixed(2)">
+              <div class="range-row"><span id="img-conf-v">0.40</span></div>
+            </div>
+            <div class="setting">
+              <label>IOU THRESHOLD</label>
+              <input type="range" id="img-iou" min="0.1" max="0.9" value="0.45" step="0.05"
+                     oninput="document.getElementById('img-iou-v').textContent=parseFloat(this.value).toFixed(2)">
+              <div class="range-row"><span id="img-iou-v">0.45</span></div>
+            </div>
+            <div class="setting">
+              <label>MODEL SIZE</label>
+              <select id="img-model">
+                <option value="n" selected>Nano (fastest)</option>
+                <option value="s">Small</option>
+                <option value="m">Medium</option>
+                <option value="l">Large</option>
+                <option value="x">XLarge (best)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <button class="btn btn-ac" id="img-btn" onclick="runImage()">🎯 Detect Objects</button>
+        <div class="prog-wrap" id="img-prog">
+          <div class="prog-bar"><div class="prog-fill" id="img-fill"></div></div>
+          <div class="prog-label"><span>Running YOLOv8...</span><span id="img-pct">0%</span></div>
+        </div>
+        <div class="alert" id="img-alert"></div>
+      </div>
+
+      <!-- Right: Result -->
+      <div>
+        <div class="card">
+          <div class="card-title">// RESULT <span class="tag-grn" id="img-badge" style="display:none">✅ Done</span></div>
+          <div id="img-placeholder" style="text-align:center;padding:60px 0;color:var(--mu);font-size:13px">
+            Upload an image and click Detect
+          </div>
+          <div class="result-panel" id="img-result">
+            <img class="result-img" id="img-out" src="" alt="Result">
+            <div class="stats-grid">
+              <div class="stat-box"><div class="stat-val" id="img-count">0</div><div class="stat-lbl">Objects Found</div></div>
+              <div class="stat-box"><div class="stat-val" id="img-time">0ms</div><div class="stat-lbl">Inference Time</div></div>
+            </div>
+            <div class="stat-box" style="margin-top:10px">
+              <div class="stat-lbl" style="margin-bottom:4px">Detected Classes</div>
+              <div id="img-classes" style="font-size:13px;color:var(--ac2)">—</div>
+            </div>
+            <button class="btn btn-dim" style="margin-top:14px;width:100%"
+                    onclick="dlFile(currentImgFile)">⬇ Download Result</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── VIDEO MODE ── -->
+  <div id="mode-video" style="display:none">
+    <div class="card">
+      <div class="card-title">// UPLOAD VIDEO <span class="tag">MP4 AVI MOV MKV</span></div>
+      <div class="drop-zone" id="vid-drop" ondragover="dragOver(event,'vid-drop')"
+           ondragleave="dragLeave('vid-drop')" ondrop="dropFile(event,'vid-drop','video')">
+        <input type="file" accept=".mp4,.avi,.mov,.mkv,.webm"
+               onchange="fileChosen(this,'vid-drop','video')">
+        <div class="drop-icon">🎬</div>
+        <div class="drop-title">Drag & Drop Video or Click</div>
+        <div class="drop-hint">MP4, AVI, MOV, MKV supported · Large files take longer</div>
+        <div class="file-preview" id="vid-preview"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">// SETTINGS</div>
+      <div class="grid3">
+        <div class="setting">
+          <label>CONFIDENCE</label>
+          <input type="range" id="vid-conf" min="0.1" max="0.9" value="0.4" step="0.05"
+                 oninput="document.getElementById('vid-conf-v').textContent=parseFloat(this.value).toFixed(2)">
+          <div class="range-row"><span id="vid-conf-v">0.40</span></div>
+        </div>
+        <div class="setting">
+          <label>MODEL SIZE</label>
+          <select id="vid-model">
+            <option value="n" selected>Nano (fastest)</option>
+            <option value="s">Small</option>
+            <option value="m">Medium</option>
+          </select>
+        </div>
+        <div class="setting">
+          <label>TRACKER</label>
+          <select id="vid-tracker">
+            <option value="centroid" selected>Centroid Tracker</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <button class="btn btn-ac" id="vid-btn" onclick="runVideo()">🎯 Detect & Track</button>
+    <div class="prog-wrap" id="vid-prog" style="display:block;margin-top:14px">
+      <div class="prog-bar"><div class="prog-fill" id="vid-fill"></div></div>
+      <div class="prog-label">
+        <span id="vid-status">Waiting for upload...</span>
+        <span id="vid-pct">0%</span>
+      </div>
+    </div>
+    <div class="alert" id="vid-alert"></div>
+
+    <!-- Video result -->
+    <div class="result-panel" id="vid-result" style="margin-top:0">
+      <div class="stats-grid" style="margin-top:14px">
+        <div class="stat-box"><div class="stat-val" id="vid-frames">0</div><div class="stat-lbl">Frames Processed</div></div>
+        <div class="stat-box"><div class="stat-val" id="vid-time">0s</div><div class="stat-lbl">Processing Time</div></div>
+      </div>
+      <button class="btn btn-grn" style="margin-top:14px" onclick="dlFile(currentVidFile)">
+        ⬇ Download Tracked Video
+      </button>
+    </div>
+  </div>
+
+  <!-- ── WEBCAM MODE ── -->
+  <div id="mode-webcam" style="display:none">
+    <div class="card">
+      <div class="card-title">// WEBCAM SETTINGS <span class="tag-yel">Real-time</span></div>
+      <div class="webcam-opts">
+        <div class="setting">
+          <label>RECORD DURATION (seconds)</label>
+          <input type="range" id="wc-dur" min="5" max="60" value="10"
+                 oninput="document.getElementById('wc-dur-v').textContent=this.value+'s'">
+          <div class="range-row"><span id="wc-dur-v">10s</span></div>
+        </div>
+        <div class="setting">
+          <label>CONFIDENCE</label>
+          <input type="range" id="wc-conf" min="0.1" max="0.9" value="0.4" step="0.05"
+                 oninput="document.getElementById('wc-conf-v').textContent=parseFloat(this.value).toFixed(2)">
+          <div class="range-row"><span id="wc-conf-v">0.40</span></div>
+        </div>
+        <div class="setting">
+          <label>MODEL SIZE</label>
+          <select id="wc-model">
+            <option value="n" selected>Nano (fastest)</option>
+            <option value="s">Small</option>
+          </select>
+        </div>
+        <div class="setting">
+          <label>CAMERA INDEX</label>
+          <select id="wc-cam">
+            <option value="0">Camera 0 (default)</option>
+            <option value="1">Camera 1</option>
+            <option value="2">Camera 2</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="alert nf" style="display:block;margin-bottom:16px">
+        ℹ️ Make sure your webcam is connected. The system will record for the set duration with real-time detection.
+        Use <b>detect_webcam.py</b> for live preview window.
+      </div>
+
+      <button class="btn btn-ac" id="wc-btn" onclick="runWebcam()">📷 Start Webcam Detection</button>
+      <div class="prog-wrap" id="wc-prog">
+        <div class="prog-bar"><div class="prog-fill" id="wc-fill" style="animation:pulse 1s infinite alternate"></div></div>
+        <div class="prog-label"><span id="wc-status">Recording...</span><span id="wc-pct"></span></div>
+      </div>
+      <div class="alert" id="wc-alert"></div>
+      <div class="result-panel" id="wc-result">
+        <div class="stat-box" style="margin-top:14px">
+          <div class="stat-val" id="wc-frames">0</div>
+          <div class="stat-lbl">Frames Recorded</div>
+        </div>
+        <button class="btn btn-grn" style="margin-top:14px" onclick="dlFile(currentWcFile)">
+          ⬇ Download Recording
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Results History -->
+  <div class="card">
+    <div class="card-title">
+      // OUTPUT FILES
+      <button class="btn btn-dim" style="margin-left:auto" onclick="loadFiles()">↻ Refresh</button>
+    </div>
+    <div id="files-list">
+      <div style="color:var(--mu);font-size:13px;font-family:'Space Mono',monospace">No output files yet.</div>
+    </div>
+  </div>
+
+</div>
+
+<style>
+@keyframes pulse{from{opacity:.6}to{opacity:1}}
+.prog-fill.pulsing{animation:pulse .8s infinite alternate}
+</style>
+
+<script>
+let mode = 'image';
+let imgFile = null, vidFile = null;
+let currentImgFile = null, currentVidFile = null, currentWcFile = null;
+
+// ── Mode ─────────────────────────────────────────────────────
+function setMode(m) {
+  mode = m;
+  ['image','video','webcam'].forEach(n => {
+    document.getElementById(`mode-${n}`).style.display = n === m ? 'block' : 'none';
+    document.querySelectorAll('.tab')[['image','video','webcam'].indexOf(n)]
+      .className = 'tab' + (n === m ? ' active' : '');
+  });
+}
+
+// ── Drag & drop ───────────────────────────────────────────────
+function dragOver(e, id) { e.preventDefault(); document.getElementById(id).classList.add('dragover'); }
+function dragLeave(id) { document.getElementById(id).classList.remove('dragover'); }
+function dropFile(e, id, type) {
+  e.preventDefault(); dragLeave(id);
+  const file = e.dataTransfer.files[0];
+  if (!file) return;
+  if (type === 'image') { imgFile = file; showPreview('img-preview', file); }
+  else                  { vidFile = file; showPreview('vid-preview', file); }
+}
+function fileChosen(input, id, type) {
+  const file = input.files[0]; if (!file) return;
+  if (type === 'image') { imgFile = file; showPreview('img-preview', file); }
+  else                  { vidFile = file; showPreview('vid-preview', file); }
+}
+function showPreview(id, file) {
+  const el = document.getElementById(id);
+  el.textContent = `📎 ${file.name} (${(file.size/1024/1024).toFixed(1)} MB)`;
+  el.style.display = 'block';
+}
+
+// ── Image Detection ───────────────────────────────────────────
+async function runImage() {
+  if (!imgFile) { showAlert('img-alert', '⚠️ Please select an image first!', 'er'); return; }
+
+  const btn = document.getElementById('img-btn');
+  btn.disabled = true;
+  showProg('img-prog', true);
+  animFill('img-fill', true);
+  document.getElementById('img-result').style.display = 'none';
+  document.getElementById('img-placeholder').style.display = 'block';
+  document.getElementById('img-badge').style.display = 'none';
+
+  const fd = new FormData();
+  fd.append('file', imgFile);
+  fd.append('conf', document.getElementById('img-conf').value);
+  fd.append('model', document.getElementById('img-model').value);
+
+  try {
+    const r = await fetch('/api/detect/image', { method:'POST', body: fd });
+    const d = await r.json();
+    if (d.error) { showAlert('img-alert', '❌ ' + d.error, 'er'); btn.disabled=false; return; }
+    pollJob(d.job_id, 'image');
+  } catch(e) {
+    showAlert('img-alert', '❌ ' + e.message, 'er'); btn.disabled = false;
+  }
+}
+
+// ── Video Detection ───────────────────────────────────────────
+async function runVideo() {
+  if (!vidFile) { showAlert('vid-alert', '⚠️ Please select a video first!', 'er'); return; }
+
+  const btn = document.getElementById('vid-btn');
+  btn.disabled = true;
+  document.getElementById('vid-status').textContent = 'Uploading...';
+  document.getElementById('vid-result').style.display = 'none';
+
+  const fd = new FormData();
+  fd.append('file', vidFile);
+  fd.append('conf', document.getElementById('vid-conf').value);
+  fd.append('model', document.getElementById('vid-model').value);
+
+  try {
+    const r = await fetch('/api/detect/video', { method:'POST', body: fd });
+    const d = await r.json();
+    if (d.error) { showAlert('vid-alert', '❌ ' + d.error, 'er'); btn.disabled=false; return; }
+    document.getElementById('vid-status').textContent = 'Processing video...';
+    pollJob(d.job_id, 'video');
+  } catch(e) {
+    showAlert('vid-alert', '❌ ' + e.message, 'er'); btn.disabled = false;
+  }
+}
+
+// ── Webcam ────────────────────────────────────────────────────
+async function runWebcam() {
+  const btn = document.getElementById('wc-btn');
+  btn.disabled = true;
+  showProg('wc-prog', true);
+  document.getElementById('wc-fill').classList.add('pulsing');
+  document.getElementById('wc-status').textContent = 'Capturing from webcam...';
+  document.getElementById('wc-result').style.display = 'none';
+
+  try {
+    const r = await fetch('/api/detect/webcam', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        duration: +document.getElementById('wc-dur').value,
+        conf: +document.getElementById('wc-conf').value,
+        model: document.getElementById('wc-model').value,
+      })
+    });
+    const d = await r.json();
+    if (d.error) { showAlert('wc-alert','❌ '+d.error,'er'); btn.disabled=false; return; }
+    pollJob(d.job_id, 'webcam');
+  } catch(e) {
+    showAlert('wc-alert','❌ '+e.message,'er'); btn.disabled=false;
+  }
+}
+
+// ── Poll job ──────────────────────────────────────────────────
+async function pollJob(jobId, type) {
+  const interval = setInterval(async () => {
+    try {
+      const d = await (await fetch(`/api/job/${jobId}`)).json();
+
+      if (type === 'image') {
+        document.getElementById('img-fill').style.width = (d.progress || 50) + '%';
+        document.getElementById('img-pct').textContent  = (d.progress || 50) + '%';
+      } else if (type === 'video') {
+        document.getElementById('vid-fill').style.width = (d.progress || 0) + '%';
+        document.getElementById('vid-pct').textContent  = (d.progress || 0) + '%';
+      } else {
+        document.getElementById('wc-fill').style.width = '80%';
+      }
+
+      if (d.status === 'done') {
+        clearInterval(interval);
+        handleDone(type, d.result);
+        loadFiles();
+      }
+      if (d.status === 'error') {
+        clearInterval(interval);
+        const alertId = type === 'image' ? 'img-alert' : type === 'video' ? 'vid-alert' : 'wc-alert';
+        showAlert(alertId, '❌ ' + d.error, 'er');
+        document.getElementById(type === 'image' ? 'img-btn' : type === 'video' ? 'vid-btn' : 'wc-btn').disabled = false;
+      }
+    } catch(e) {}
+  }, 1000);
+}
+
+function handleDone(type, result) {
+  if (type === 'image') {
+    const fname = result.out_path.split('/').pop();
+    currentImgFile = fname;
+    document.getElementById('img-out').src = `/api/preview/${fname}?t=${Date.now()}`;
+    document.getElementById('img-count').textContent = result.objects;
+    document.getElementById('img-time').textContent  = result.time_ms + 'ms';
+    document.getElementById('img-classes').textContent = result.summary || 'None';
+    document.getElementById('img-placeholder').style.display = 'none';
+    document.getElementById('img-result').style.display = 'block';
+    document.getElementById('img-badge').style.display = 'inline';
+    document.getElementById('img-fill').style.width = '100%';
+    document.getElementById('img-pct').textContent = '100%';
+    document.getElementById('img-btn').disabled = false;
+    showAlert('img-alert', `✅ Detected ${result.objects} objects!`, 'ok');
+
+  } else if (type === 'video') {
+    const fname = result.out_path.split('/').pop();
+    currentVidFile = fname;
+    document.getElementById('vid-frames').textContent = result.frames;
+    document.getElementById('vid-time').textContent   = result.time_s + 's';
+    document.getElementById('vid-result').style.display = 'block';
+    document.getElementById('vid-fill').style.width = '100%';
+    document.getElementById('vid-pct').textContent = '100%';
+    document.getElementById('vid-status').textContent = '✅ Complete!';
+    document.getElementById('vid-btn').disabled = false;
+    showAlert('vid-alert', `✅ Video processed! ${result.frames} frames.`, 'ok');
+
+  } else {
+    const fname = result.out_path.split('/').pop();
+    currentWcFile = fname;
+    document.getElementById('wc-frames').textContent = result.frames;
+    document.getElementById('wc-fill').classList.remove('pulsing');
+    document.getElementById('wc-fill').style.width = '100%';
+    document.getElementById('wc-status').textContent = '✅ Done!';
+    document.getElementById('wc-result').style.display = 'block';
+    document.getElementById('wc-btn').disabled = false;
+    showAlert('wc-alert', `✅ Webcam recording done! ${result.frames} frames.`, 'ok');
+  }
+}
+
+// ── Files ─────────────────────────────────────────────────────
+async function loadFiles() {
+  const c = document.getElementById('files-list');
+  try {
+    const d = await (await fetch('/api/results')).json();
+    if (!d.files.length) {
+      c.innerHTML = '<div style="color:var(--mu);font-size:13px;font-family:\'Space Mono\',monospace">No output files yet.</div>';
+      return;
+    }
+    c.innerHTML = d.files.map(f => `
+      <div class="file-item">
+        <div class="fi-ico">${f.type === 'image' ? '🖼' : '🎬'}</div>
+        <div class="fi-info">
+          <div class="fi-name">${f.name}</div>
+          <div class="fi-meta">${f.time} · ${f.size} KB · ${f.type}</div>
+        </div>
+        <button class="fi-btn" onclick="dlFile('${f.name}')">⬇ Download</button>
+      </div>`).join('');
+  } catch(e) {}
+}
+
+function dlFile(n) { if(n) window.location.href = '/api/download/' + n; }
+function showProg(id, show) { document.getElementById(id).style.display = show ? 'block' : 'none'; }
+function animFill(id, on) {
+  const el = document.getElementById(id);
+  if(on) { el.style.width='0%'; setTimeout(()=>el.style.width='40%',100); }
+}
+function showAlert(id, msg, type) {
+  const el = document.getElementById(id);
+  el.textContent = msg; el.className = 'alert ' + type; el.style.display = 'block';
+  setTimeout(() => el.style.display = 'none', 7000);
+}
+
+window.addEventListener('load', () => { loadFiles(); setInterval(loadFiles, 15000); });
+</script>
+</body>
+</html>
