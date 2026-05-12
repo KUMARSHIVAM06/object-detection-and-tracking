@@ -115,6 +115,7 @@ def detect_webcam():
     duration   = int(data.get('duration', 10))
     conf       = float(data.get('conf', 0.4))
     model_size = data.get('model', 'n')
+    cam_index  = int(data.get('cam', 0))
 
     job_id   = str(uuid.uuid4())[:8]
     out_path = os.path.join(OUTPUT_DIR, f"{job_id}_webcam.mp4")
@@ -125,7 +126,7 @@ def detect_webcam():
         try:
             from detector import process_webcam
             result = process_webcam(out_path, duration=duration,
-                                    conf=conf, model_size=model_size)
+                                    conf=conf, model_size=model_size, camera_index=cam_index)
             jobs[job_id]["result"]   = result
             jobs[job_id]["status"]   = "done"
             jobs[job_id]["progress"] = 100

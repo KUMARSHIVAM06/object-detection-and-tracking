@@ -15,6 +15,15 @@ import numpy as np
 import os
 import time
 from datetime import datetime
+import torch
+
+# Patch torch.load to bypass weights_only=True default in PyTorch 2.6+
+# This fixes the WeightsUnpickler error when loading ultralytics YOLO models.
+_original_torch_load = torch.load
+def _patched_torch_load(*args, **kwargs):
+    kwargs['weights_only'] = False
+    return _original_torch_load(*args, **kwargs)
+torch.load = _patched_torch_load
 
 # ── COCO class names (80 classes) ────────────────────────────
 COCO_CLASSES = [
@@ -308,11 +317,13 @@ def process_video(input_path, output_path, conf=0.4, model_size='n',
 # ══════════════════════════════════════════════════════════════
 #  Webcam (save N seconds)
 # ══════════════════════════════════════════════════════════════
-def process_webcam(output_path, duration=10, conf=0.4, model_size='n'):
+def process_webcam(output_path, duration=10, conf=0.4, model_size='n', camera_index=0):
     detector = YOLODetector(model_size=model_size, conf=conf)
     tracker  = CentroidTracker(max_disappeared=20)
 
-    cap = cv2.VideoCapture(0)
+    cap = cv2.VideoCapture(camera_index)
+    if not cap.isOpened():
+        raise RuntimeError(f"Could not open webcam (index {camera_index}). Please check your connection and camera permissions.")
     fps = 20
     w   = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
     h   = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
@@ -343,6 +354,12 @@ def process_webcam(output_path, duration=10, conf=0.4, model_size='n'):
 
     cap.release()
     out.release()
+    
+    if frame_no == 0:
+        if os.path.exists(output_path):
+            os.remove(output_path)
+        raise RuntimeError(f"No frames captured from webcam (index {camera_index}). This is usually a macOS permissions issue. Please grant your terminal camera access and try again.")
+        
     return {"frames": frame_no, "out_path": output_path}
 
 
